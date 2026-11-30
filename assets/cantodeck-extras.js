@@ -16,10 +16,10 @@
   var API = window.CANTODECK_API || (LOCAL ? "http://localhost:8000" : "port/8000");
 
   var CATALOG = [
+    { id: "pixabay", name: "Pixabay", kind: "Photos and illustrations", note: "free key, no card, 100 searches a minute", url: "https://pixabay.com/api/docs/", recommended: true },
     { id: "serper", name: "Serper", kind: "Google Images", note: "2,500 free searches once, no card", url: "https://serper.dev/api-key" },
     { id: "serpapi", name: "SerpApi", kind: "Google Images", note: "250 free searches a month", url: "https://serpapi.com/manage-api-key" },
     { id: "brave", name: "Brave", kind: "Web image search", note: "about $5 free credit a month, card required", url: "https://api-dashboard.search.brave.com/app/keys" },
-    { id: "pixabay", name: "Pixabay", kind: "Photos and illustrations", note: "free, 100 searches a minute", url: "https://pixabay.com/api/docs/" },
     { id: "unsplash", name: "Unsplash", kind: "Stock photos", note: "free, 50 searches an hour", url: "https://unsplash.com/oauth/applications" },
     { id: "pexels", name: "Pexels", kind: "Stock photos", note: "free, 200 searches an hour", url: "https://www.pexels.com/api/" },
     { id: "openverse", name: "Openverse", kind: "Openly licensed photos", note: "no key needed", free: true },
@@ -89,7 +89,9 @@
     ".sd-move{grid-row:span 3}",
     ".sd-status.ok{color:var(--color-success)}.sd-status.err{color:var(--color-error)}",
     ".sd-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}",
-    ".sd-forget{color:var(--color-muted)}"
+    ".sd-forget{color:var(--color-muted)}",
+    ".sd-rec{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;font-size:11px;font-weight:700;letter-spacing:.01em;color:var(--color-primary);background:var(--color-primary-soft);border:1px solid var(--color-primary);vertical-align:middle;white-space:nowrap}",
+    ".provider-option .sd-rec{margin:4px 0 0;justify-self:start}"
   ].join("\n");
   document.head.appendChild(css);
 
@@ -111,6 +113,7 @@
     panel.textContent = "";
     panel.appendChild(el("p", { class: "sd-help", text:
       "Tried top to bottom; the first source that finds a picture is used. " +
+      "Recommended: a free Pixabay key, with Openverse and Wikimedia (no key) as backups. " +
       "Keys are saved in this browser only and sent with your deck requests." }));
     state.forEach(function (s, i) {
       var c = byId[s.id];
@@ -153,7 +156,8 @@
       var row = el("div", { class: "sd-row" + (usable(s) ? "" : " off"), "data-testid": "source-" + s.id }, [
         el("div", { class: "sd-move" }, [up, down]),
         el("div", { class: "sd-head" }, [
-          el("label", {}, [toggle, el("span", { text: c.name })]),
+          el("label", {}, [toggle, el("span", { text: c.name }),
+            c.recommended ? el("span", { class: "sd-rec", text: "Recommended" }) : null]),
           el("small", { text: c.kind + " · " + c.note })
         ]),
         keyBox,
@@ -190,6 +194,13 @@
     var field = old && old.closest("label");
     if (field && panel.previousElementSibling !== field) {
       field.parentNode.insertBefore(panel, field.nextSibling);
+    }
+    // "Recommended" on the Microsoft neural audio option
+    var edge = document.querySelector('[data-testid="radio-provider-edge"]');
+    if (edge && !edge.querySelector(".sd-rec")) {
+      var rec = document.createElement("span");
+      rec.className = "sd-rec"; rec.textContent = "Recommended";
+      edge.appendChild(rec);
     }
     // remember the Google Cloud TTS key
     var g = document.querySelector('input[data-testid="input-googlekey"]');

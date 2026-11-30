@@ -85,3 +85,7 @@ Deployed: Render web service `cantodeck` (free, Docker) from this repo's `render
 `.github/workflows/smoke-test.yml` runs `backend/scripts/smoke_test.py` on GitHub's servers whenever `backend/` changes (or by hand under Actions → Live smoke test → Run workflow). It calls the real Microsoft, Google Translate, Openverse and Wikimedia services, downloads CC-Canto, builds a 30-word deck through the API, and force-pushes `summary.md`, the deck and audio/image samples to the `smoke-results` branch.
 
 First run (30 Nov 2026, GitHub/Azure runner): all three Cantonese Microsoft voices worked; 30/30 words one after another; 26/30 when 8 were sent at once with no retry (Microsoft closed the connection on the rest), which is why the app limits itself to 2 at a time with retries; full deck 30/30 Microsoft audio, 29/30 images. GitHub runners are not Render, so check audio once more after deploying.
+
+## Licences
+
+The stroke-order data in `backend/data/strokes.sqlite` comes from AnimCJK and Make Me a Hanzi under the Arphic Public License. Dictionary data (CC-CEDICT, CC-Canto) is downloaded at build time under CC BY-SA. Details and licence text: [`LICENSES/`](LICENSES/).
