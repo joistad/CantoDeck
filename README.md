@@ -1,6 +1,8 @@
 # CantoDeck
 
-**▶ Open the web app: [joistad.github.io/cantodeck-app](https://joistad.github.io/cantodeck-app/)** (front end only until the backend is deployed and linked, see below)
+**▶ Open the web app: [cantodeck.onrender.com](https://cantodeck.onrender.com/)** (also at [joistad.github.io/cantodeck-app](https://joistad.github.io/cantodeck-app/), which uses the same backend)
+
+Render free tier: the service sleeps after 15 minutes without traffic, so the first request after a break takes about a minute.
 
 Chinese Anki deck workshop: paste a word list, review readings and meanings, and download an `.apkg` with jyutping, a picture, pronunciation audio and animated stroke order for every character.
 
@@ -76,7 +78,7 @@ gcloud run deploy cantodeck --source . --region europe-north1 \
 ```
 `--max-instances 1` keeps the generated deck and its download on the same instance.
 
-Either way the app is then complete at the service URL. To make the GitHub Pages copy work as well, replace `` `port/8000` `` in `assets/index-*.js` in **joistad/cantodeck-app** with the service URL (e.g. `` `https://cantodeck.onrender.com` ``). CORS is open by default; set `ALLOWED_ORIGINS=https://joistad.github.io` to restrict it.
+Deployed: Render web service `cantodeck` (free, Docker) from this repo's `render.yaml`, auto-deploying on push to `main`. The GitHub Pages copy in joistad/cantodeck-app sets `window.CANTODECK_API` and has its bundle's base URL patched to `https://cantodeck.onrender.com`. If the backend ever moves, replace `` `port/8000` `` in `assets/index-*.js` in **joistad/cantodeck-app** with the service URL (e.g. `` `https://cantodeck.onrender.com` ``). CORS is open by default; set `ALLOWED_ORIGINS=https://joistad.github.io` to restrict it.
 
 ## Live smoke test
 
