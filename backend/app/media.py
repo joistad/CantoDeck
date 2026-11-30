@@ -1,14 +1,9 @@
 """One picture per word, shrunk to a JPEG that fits the card.
 
-Providers, tried in this order. Keyed ones are used only when their key is set,
-either as an environment variable on the server or (Pixabay only) typed into
-the app's image key field:
-
-  BRAVE_API_KEY        Brave Search images: web image search, closest to
-                       Google Images, best for abstract words (worry, bid...)
-  PIXABAY_API_KEY      Pixabay: free key, photos + clean illustrations
-  UNSPLASH_ACCESS_KEY  Unsplash: free key, polished photos, 50 searches/hour
-  (no key)             Openverse, then Wikimedia Commons
+The app sends the user's chosen sources in order, each with its key (stored in
+their browser). A source with no key in the request falls back to the server's
+environment variable, if set. With no list in the request, every source with a
+server key is used, then the free ones.
 """
 from __future__ import annotations
 
@@ -72,6 +67,33 @@ async def _unsplash(client: httpx.AsyncClient, query: str, key: str) -> list[str
     return [p["urls"]["small"] for p in r.json().get("results", []) if p.get("urls")]
 
 
+async def _pexels(client: httpx.AsyncClient, query: str, key: str) -> list[str]:
+    r = await client.get("https://api.pexels.com/v1/search", params={"query": query, "per_page": 3},
+                         headers={"Authorization": key})
+    r.raise_for_status()
+    return [p["src"]["medium"] for p in r.json().get("photos", [])]
+
+
+async def _serper(client: httpx.AsyncClient, query: str, key: str) -> list[str]:
+    r = await client.post("https://google.serper.dev/images", json={"q": query, "num": 10},
+                          headers={"X-API-KEY": key, "Content-Type": "application/json"})
+    r.raise_for_status()
+    out = []
+    for x in r.json().get("images", [])[:5]:
+        out += [u for u in (x.get("imageUrl"), x.get("thumbnailUrl")) if u]
+    return out
+
+
+async def _serpapi(client: httpx.AsyncClient, query: str, key: str) -> list[str]:
+    r = await client.get("https://serpapi.com/search.json",
+                         params={"engine": "google_images", "q": query, "api_key": key, "safe": "active"})
+    r.raise_for_status()
+    out = []
+    for x in r.json().get("images_results", [])[:5]:
+        out += [u for u in (x.get("original"), x.get("thumbnail")) if u]
+    return out
+
+
 async def _openverse(client: httpx.AsyncClient, query: str) -> list[str]:
     r = await client.get("https://api.openverse.org/v1/images/",
                          params={"q": query, "page_size": 5, "mature": "false"})
@@ -89,28 +111,60 @@ async def _wikimedia(client: httpx.AsyncClient, query: str) -> list[str]:
     return [p["imageinfo"][0].get("thumburl") or p["imageinfo"][0]["url"] for p in pages if p.get("imageinfo")]
 
 
-def providers_for(pixabay_key: str | None = None) -> list[tuple[str, object, str | None]]:
-    env = os.environ.get
+# id: (label, search function, environment variable for a server-side key or None)
+PROVIDERS: dict[str, tuple[str, object, str | None]] = {
+    "serper": ("Serper (Google Images)", _serper, "SERPER_API_KEY"),
+    "serpapi": ("SerpApi (Google Images)", _serpapi, "SERPAPI_API_KEY"),
+    "brave": ("Brave image search", _brave, "BRAVE_API_KEY"),
+    "pixabay": ("Pixabay", _pixabay, "PIXABAY_API_KEY"),
+    "unsplash": ("Unsplash", _unsplash, "UNSPLASH_ACCESS_KEY"),
+    "pexels": ("Pexels", _pexels, "PEXELS_API_KEY"),
+    "openverse": ("Openverse", _openverse, None),
+    "wikimedia": ("Wikimedia Commons", _wikimedia, None),
+}
+
+
+def provider_info() -> list[dict]:
+    return [{"id": pid, "label": label, "needs_key": env is not None,
+             "server_key": bool(env and os.environ.get(env))}
+            for pid, (label, _, env) in PROVIDERS.items()]
+
+
+def resolve(sources: list[dict] | None) -> list[tuple[str, object, str | None]]:
+    """[(label, fn, key)] in the order to try. sources: [{"id", "key"}] from the app."""
+    if sources is None:
+        sources = [{"id": pid} for pid, (_, _, env) in PROVIDERS.items() if env is None or os.environ.get(env)]
     out = []
-    if env("BRAVE_API_KEY"):
-        out.append(("Brave", _brave, env("BRAVE_API_KEY")))
-    pk = (pixabay_key or "").strip() or env("PIXABAY_API_KEY")
-    if pk:
-        out.append(("Pixabay", _pixabay, pk))
-    if env("UNSPLASH_ACCESS_KEY"):
-        out.append(("Unsplash", _unsplash, env("UNSPLASH_ACCESS_KEY")))
-    out.append(("Openverse", _openverse, None))
-    out.append(("Wikimedia", _wikimedia, None))
+    for src in sources:
+        pid = src.get("id")
+        if pid not in PROVIDERS:
+            continue
+        label, fn, env = PROVIDERS[pid]
+        key = (src.get("key") or "").strip() or (os.environ.get(env) if env else None)
+        if env and not key:
+            continue
+        out.append((label, fn, key))
     return out
 
 
-async def fetch_image(client: httpx.AsyncClient, query: str, pixabay_key: str | None = None
+async def search_one(client: httpx.AsyncClient, pid: str, key: str | None, query: str) -> list[str]:
+    label, fn, env = PROVIDERS[pid]
+    key = (key or "").strip() or (os.environ.get(env) if env else None)
+    if env and not key:
+        raise ValueError("no key")
+    return await (fn(client, query, key) if env else fn(client, query))
+
+
+async def fetch_image(client: httpx.AsyncClient, query: str, sources: list[dict] | None = None
                       ) -> tuple[bytes | None, str | None, str | None]:
-    """Return (jpeg bytes, provider name, error)."""
+    """Return (jpeg bytes, provider label, error)."""
     if not query:
         return None, None, "no image search term"
     errors = []
-    for name, search, key in providers_for(pixabay_key):
+    chain = resolve(sources)
+    if not chain:
+        return None, None, "no image source enabled"
+    for name, search, key in chain:
         try:
             urls = await (search(client, query, key) if key else search(client, query))
         except httpx.HTTPStatusError as e:
@@ -119,7 +173,7 @@ async def fetch_image(client: httpx.AsyncClient, query: str, pixabay_key: str | 
         except Exception as e:  # provider down, timeout
             errors.append(f"{name}: {type(e).__name__}")
             continue
-        for url in urls[:4]:
+        for url in urls[:6]:
             try:
                 r = await client.get(url, follow_redirects=True)
                 r.raise_for_status()

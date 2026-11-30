@@ -34,17 +34,18 @@ All routes also answer under `/port/8000/api/...`, which is where the compiled f
 - Meanings: CC-CEDICT (bundled with `pycccedict`). CC-Canto and the CC-CEDICT Cantonese readings from cantonese.org are downloaded during the Docker build. Without them, Cantonese-only words (冇, 鍾意…) get a blank meaning to fill in during review.
 - Cantonese readings: CC-Canto/readings when available, otherwise ToJyutping on the traditional form (so 房价 → fong4 gaa3).
 - Stroke order: AnimCJK (traditional, then simplified), with makemeahanzi as fallback, prebuilt into `backend/data/strokes.sqlite`. Rebuild with `backend/scripts/build_stroke_data.py`.
-- Images, first that returns a usable picture (shrunk to 640 px JPEG):
-  1. Brave Search images, if `BRAVE_API_KEY` is set: web image search, best for abstract words
-  2. Pixabay, if `PIXABAY_API_KEY` is set or a key is typed in the app's "Pixabay key" field
-  3. Unsplash, if `UNSPLASH_ACCESS_KEY` is set (50 searches/hour on a free key)
-  4. Openverse, then Wikimedia Commons (no key)
+- Images: the "Picture sources" list in the app's Voice & images drawer (`assets/strokedeck-extras.js`). Turn each source on or off, set the order, paste a key, test it. Sources are tried top to bottom and the first usable picture wins (shrunk to 640 px JPEG).
+  - Google Images: Serper (2,500 free searches once), SerpApi (250 a month)
+  - Web image search: Brave (about $5 free credit a month, card required)
+  - Stock: Pixabay, Unsplash, Pexels (free keys)
+  - No key: Openverse, Wikimedia Commons
+  Keys and choices are stored in the browser's localStorage, per browser and per site address, and sent with each deck request. The server never stores them.
 - Audio, in this order unless Google Cloud is chosen in the app:
   1. Microsoft neural voices via edge-tts (free, unofficial). At most 2 requests at a time (`EDGE_CONCURRENCY`), each retried up to 3 times with backoff.
   2. Google Translate voice via gTTS (free, unofficial, has Cantonese)
-  3. Google Cloud TTS, if a key is typed in the app or `GOOGLE_TTS_API_KEY` is set
+  3. Google Cloud TTS, if a key is typed in the app (remembered in the browser) or `GOOGLE_TTS_API_KEY` is set
 
-**Keys** are environment variables on the server (Render: service → Environment), so they never need typing into the app. For the GitHub smoke test, add the same names under repo Settings → Secrets → Actions.
+**Server-side keys** are optional: `SERPER_API_KEY`, `SERPAPI_API_KEY`, `BRAVE_API_KEY`, `PIXABAY_API_KEY`, `UNSPLASH_ACCESS_KEY`, `PEXELS_API_KEY` as environment variables (Render: service → Environment). A source with a server key shows "Key set on the server" in the app and works without a key in the browser. For the GitHub smoke test, add the same names under repo Settings → Secrets → Actions.
 
 **Deck format**
 - Note type ID `1739553727`, the same as the newest "Stroke-Order Cards (animated, two-way)" in the iTalki collection. Imports therefore go into that note type instead of creating another "+" copy.

@@ -109,7 +109,7 @@ async def image_tests():
     queries = ["umbrella", "house price", "key", "banana", "library", "worried", "bank loan", "kitchen"]
     report["images"] = {}
     async with httpx.AsyncClient(timeout=20, headers={"User-Agent": media.UA}) as c:
-        for name, fn, key in media.providers_for():
+        for name, fn, key in media.resolve(None):
             hits = 0
             for q in queries:
                 try:

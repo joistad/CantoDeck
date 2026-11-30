@@ -111,13 +111,19 @@ class WordIn(BaseModel):
     per_char_jyut: list[str] | None = None
 
 
+class ImageSource(BaseModel):
+    id: str
+    key: str | None = None
+
+
 class GenerateIn(BaseModel):
     deck_name: str = "My Chinese Deck"
     words: list[WordIn]
     google_key: str | None = None
     tts_lang: str = "yue-HK"
     tts_voice: str | None = None
-    pexels_key: str | None = None
+    pexels_key: str | None = None          # old "Pixabay key" field; used if image_sources is absent
+    image_sources: list[ImageSource] | None = None
     fetch_images: bool = True
     fetch_audio: bool = True
     tts_provider: str = "edge"
@@ -164,6 +170,12 @@ async def generate(body: GenerateIn):
     warnings: list[str] = []
     audio_sources: dict[str, int] = {}
     sem = asyncio.Semaphore(4)
+    if body.image_sources is not None:
+        sources = [x.model_dump() for x in body.image_sources]
+    elif body.pexels_key:
+        sources = [{"id": "pixabay", "key": body.pexels_key}] + [{"id": p} for p in ("openverse", "wikimedia")]
+    else:
+        sources = None
 
     async with _client() as c:
         async def one(w: WordIn) -> dict:
@@ -175,7 +187,7 @@ async def generate(body: GenerateIn):
                 if missing:
                     note["warnings"].append(f"{word}: no stroke data for {''.join(missing)}")
                 if body.fetch_images and (w.image_query or "").strip():
-                    jpg, _, err = await media.fetch_image(c, w.image_query.strip(), body.pexels_key)  # UI field = Pixabay key
+                    jpg, _, err = await media.fetch_image(c, w.image_query.strip(), sources)
                     if jpg:
                         name = deck.media_name("img", word, "jpg")
                         (job / name).write_bytes(jpg)
@@ -230,6 +242,37 @@ async def download(token: str):
     return FileResponse(path, media_type="application/octet-stream", headers={
         "Content-Disposition": f"attachment; filename=\"deck.apkg\"; filename*=UTF-8''{quote(filename)}"
     })
+
+
+@api.get("/image-providers")
+async def image_providers():
+    return {"ok": True, "providers": media.provider_info()}
+
+
+class ImageTestIn(BaseModel):
+    provider: str
+    key: str | None = None
+    query: str = "umbrella"
+
+
+@api.post("/image-test")
+async def image_test(body: ImageTestIn):
+    """Check a key: one search, report how many results came back."""
+    if body.provider not in media.PROVIDERS:
+        return {"ok": False, "error": "unknown source"}
+    try:
+        async with _client() as c:
+            urls = await media.search_one(c, body.provider, body.key, body.query)
+        return {"ok": bool(urls), "results": len(urls), "error": None if urls else "no results"}
+    except httpx.HTTPStatusError as e:
+        code = e.response.status_code
+        hint = {401: "key rejected", 403: "key rejected or quota used up", 429: "rate limit reached"}.get(code, "")
+        return {"ok": False, "error": f"HTTP {code} {hint}".strip()}
+    except Exception as e:
+        if str(e) == "no key":
+            return {"ok": False, "error": "no key"}
+        label = media.PROVIDERS[body.provider][0]
+        return {"ok": False, "error": f"could not reach {label} ({type(e).__name__})"}
 
 
 @api.get("/health")
