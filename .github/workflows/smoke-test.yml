@@ -1,0 +1,43 @@
+name: Live smoke test
+
+# Calls the real Microsoft / Google / Openverse / Wikimedia services and pushes
+# the report, a generated deck and audio/image samples to the smoke-results branch.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["backend/**", ".github/workflows/smoke-test.yml"]
+
+permissions:
+  contents: write
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: |
+          pip install -r backend/requirements.txt
+          python backend/scripts/fetch_cccanto.py
+          cd backend && python -c "from app.lexicon import build_lexicon_db; build_lexicon_db()"
+      - name: Run
+        env:
+          RESULTS_DIR: ${{ github.workspace }}/results
+          PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
+          BRAVE_API_KEY: ${{ secrets.BRAVE_API_KEY }}
+          UNSPLASH_ACCESS_KEY: ${{ secrets.UNSPLASH_ACCESS_KEY }}
+        run: python backend/scripts/smoke_test.py
+      - name: Publish results to smoke-results branch
+        run: |
+          cd results
+          git init -q -b smoke-results
+          git config user.name "smoke-test"
+          git config user.email "smoke-test@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Smoke test ${{ github.sha }}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" smoke-results
