@@ -88,6 +88,21 @@ async def edge_tests():
     lines.extend(f"  - {f}" for f in fails[:10])
 
 
+DEMO = {"umbrella": "雨傘", "coffee": "咖啡", "banana": "香蕉", "apple": "蘋果", "library": "圖書館"}
+
+
+async def demo_clips():
+    """Clips for the front page card preview (assets/demo/)."""
+    section("Demo clips for the front page")
+    for name, word in DEMO.items():
+        try:
+            a = await tts.edge_speak(word, "zh-HK-HiuGaaiNeural")
+            (OUT / "samples" / f"demo_{name}.mp3").write_bytes(a)
+            lines.append(f"- {word}: OK")
+        except Exception as e:
+            lines.append(f"- {word}: FAILED {err(e)}")
+
+
 async def gtts_tests():
     section("Google Translate voice (gTTS, fallback)")
     ok = 0
@@ -158,7 +173,7 @@ def end_to_end():
 
 
 async def main():
-    for step in (edge_tests, gtts_tests, image_tests):
+    for step in (edge_tests, demo_clips, gtts_tests, image_tests):
         try:
             await step()
         except Exception:
