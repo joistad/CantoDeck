@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+.venv/
+backend/data/lexicon.sqlite
+backend/data/*.tmp
+backend/data/cccanto*.txt
+backend/data/cccedict-canto-readings*.txt

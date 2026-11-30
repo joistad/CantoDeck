@@ -1,0 +1,120 @@
+
+
+<script>
+// v1.0.0 - https://github.com/SimonLammer/anki-persistence/blob/cd2ca88e019dc3b8f32dad623932c1eabdba7e21/script.js
+if(void 0===window.Persistence){var _persistenceKey="github.com/SimonLammer/anki-persistence/",_defaultKey="_default";if(window.Persistence_sessionStorage=function(){var e=!1;try{"object"==typeof window.sessionStorage&&(e=!0,this.clear=function(){for(var e=0;e<sessionStorage.length;e++){var t=sessionStorage.key(e);0==t.indexOf(_persistenceKey)&&(sessionStorage.removeItem(t),e--)}},this.setItem=function(e,t){null==t&&(t=e,e=_defaultKey),sessionStorage.setItem(_persistenceKey+e,JSON.stringify(t))},this.getItem=function(e){return null==e&&(e=_defaultKey),JSON.parse(sessionStorage.getItem(_persistenceKey+e))},this.removeItem=function(e){null==e&&(e=_defaultKey),sessionStorage.removeItem(_persistenceKey+e)})}catch(e){}this.isAvailable=function(){return e}},window.Persistence_windowKey=function(e){var t=window[e],n=!1;"object"==typeof t&&(n=!0,this.clear=function(){t[_persistenceKey]={}},this.setItem=function(e,n){null==n&&(n=e,e=_defaultKey),t[_persistenceKey][e]=n},this.getItem=function(e){return null==e&&(e=_defaultKey),null==t[_persistenceKey][e]?null:t[_persistenceKey][e]},this.removeItem=function(e){null==e&&(e=_defaultKey),delete t[_persistenceKey][e]},null==t[_persistenceKey]&&this.clear()),this.isAvailable=function(){return n}},window.Persistence=new Persistence_sessionStorage,Persistence.isAvailable()||(window.Persistence=new Persistence_windowKey("py")),!Persistence.isAvailable()){var titleStartIndex=window.location.toString().indexOf("title"),titleContentIndex=window.location.toString().indexOf("main",titleStartIndex);titleStartIndex>0&&titleContentIndex>0&&titleContentIndex-titleStartIndex<10&&(window.Persistence=new Persistence_windowKey("qt"))}}
+</script>
+
+<div id="anim" style="display:none">{{StrokeOrder}}</div>
+<div id="CH_text" style="display: none;">{{Expression}}</div>
+
+<br>
+
+<script>
+var animateElements = null;
+var animateDurations = null;
+
+function slowDown() {
+	if (animateElements==null) {
+		animateElements = document.querySelectorAll('animate')
+		animateDurations = [];
+		for (let i = 0; i < animateElements.length; i++) {
+			animateDurations[i] = parseFloat(animateElements[i].getAttribute('dur'))
+		}
+	}
+	for (let i = 0; i < animateElements.length; i++) {
+		animateElements[i].setAttribute('dur', (animateDurations[i]*2).toFixed(1) + 's')
+	}
+}
+function speedUp() {
+	for (let i = 0; i < animateElements.length; i++) {
+		animateElements[i].setAttribute('dur', animateDurations[i] + 's')
+	}
+}
+function togFun() {
+	var checkBox = document.getElementById("toggle_animspeed");
+	if (checkBox.checked == true){
+		speedUp();
+	} else {
+		slowDown();
+	}
+}
+function copyCH() {
+	var textArea = document.createElement("textarea");
+	//  see https://stackoverflow.com/questions/400212/how-do-i-copy-to-the-clipboard-in-javascript
+	textArea.style.position = 'fixed';
+	textArea.style.top = 0;
+	textArea.style.left = 0;
+	textArea.style.width = '2em';
+	textArea.style.height = '2em';
+	textArea.style.padding = 0;
+	textArea.style.border = 'none';
+	textArea.style.outline = 'none';
+	textArea.style.boxShadow = 'none';
+	textArea.style.background = 'transparent';
+	textArea.value = document.getElementById('CH_text').textContent;
+	document.body.appendChild(textArea);
+	textArea.focus();
+	textArea.select();
+	try {
+		var successful = document.execCommand('copy');
+		var msg = successful ? 'successful' : 'unsuccessful';
+		// console.log('Copying text command was ' + msg);
+	} catch (err) {
+		// console.log('Oops, unable to copy');
+	}
+	document.body.removeChild(textArea);
+}
+
+var svgHeights = parseFloat(document.querySelector('svg').getAttribute('height'));
+
+if (Persistence.isAvailable()) {
+	svgHeights = Persistence.getItem();
+	if (svgHeights == null) {
+		svgHeights = parseFloat(document.querySelector('svg').getAttribute('height'));
+		Persistence.setItem(svgHeights);
+	} else {
+		var svgElements = document.querySelectorAll('svg');
+		for (let i = 0; i < svgElements.length; i++) {
+			svgElements[i].setAttribute('height', svgHeights)
+		}
+	}
+	anim.style.display = "block";
+} else {
+	anim.style.display = "block";
+}
+
+function sizeChange(pm) {
+	var svgElements = document.querySelectorAll('svg');
+	var scaleFactor=1;
+	if (pm=='+') {
+		scaleFactor = 1.1;
+	} else {
+		scaleFactor = 1/1.1;
+	}
+	svgHeights = (svgHeights*scaleFactor).toFixed(0);
+	for (let i = 0; i < svgElements.length; i++) {
+		svgElements[i].setAttribute('height', svgHeights)
+	}
+	if (Persistence.isAvailable()) {
+		Persistence.setItem(svgHeights);
+	}
+}
+</script>
+
+<label class="switch">
+	<input type="checkbox" id="toggle_animspeed" onclick="togFun()" checked>
+	<span class="slider round"></span>
+</label>
+
+
+<div id="pm_but" style="word-spacing: -5px;">
+	<button onclick="sizeChange('-')" class="pm_buttons" style="border-radius: 48% 0 0 48%;">−</button>
+	<button onclick="sizeChange('+')" class="pm_buttons" style="border-radius: 0px 48% 48% 0px;">+</button>
+</div>
+
+<button onclick="copyCH()" id="copy_but">複製</button>
+
+<br>
+<br>
+<br>

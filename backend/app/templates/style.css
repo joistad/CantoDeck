@@ -1,0 +1,125 @@
+img {
+  width: auto;
+  height: auto;
+  max-width: 300px;
+  max-height: 300px;
+}
+
+.pm_buttons {
+  background-color: #2196F3;
+  border: none;
+  outline: none;
+  color: white;
+  font-weight: bold;
+  height: 28px;
+  width: 28px;
+}
+.pm_buttons:hover {
+/*  background-color: #ccc;
+  color: black;*/
+  background-color: #2196F3;
+}
+.pm_buttons:active {
+  transform: scale(0.9);
+}
+#pm_but {
+    overflow: hidden;
+    float: right;
+}
+
+#copy_but {
+    overflow: hidden;
+    float: left;
+    background-color: #2196F3;
+    border: none;
+    outline: none;
+    color: white;
+    height: 28px;
+    width: 40px;
+    font-weight: bold;
+    border-radius: 0% 15%;
+}
+#copy_but:hover {
+/*  background-color: #ccc;
+  color: black;*/
+  background-color: #2196F3;
+}
+#copy_but:active {
+  transform: scale(0.9);
+}
+
+.card {
+  font-family: arial;
+  font-size: 20px;
+  text-align: center;
+  color: black;
+  background-color: white;
+}
+
+.switch {
+  position: relative;
+  display: inline-block;
+  width: 40px;
+  height: 22.7px;
+}
+.switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+.slider {
+  position: absolute;
+  cursor: pointer;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: #ccc;
+  -webkit-transition: .1s;
+  transition: .1s;
+}
+.slider:before {
+  position: absolute;
+  content: "";
+  height: 17.3px;
+  width: 17.3px;
+  left: 2.7px;
+  bottom: 2.7px;
+  background-color: white;
+  -webkit-transition: .1s;
+  transition: .1s;
+}
+input:checked + .slider {
+  background-color: #2196F3;
+}
+/*input:focus + .slider {
+  box-shadow: 0 0 1px #2196F3;
+}*/
+input:checked + .slider:before {
+  -webkit-transform: translateX(17.3px);
+  -ms-transform: translateX(17.3px);
+  transform: translateX(17.3px);
+}
+.slider.round {
+  border-radius: 22.7px;
+}
+.slider.round:before {
+  border-radius: 50%;
+}
+
+/* ---- two-way dim sum additions ---- */
+.card { font-size: 22px; }
+.mystyle1 { font-family: arial; font-size: 72px; text-align:center; }
+.pic { text-align:center; margin: 10px 0; }
+.jyut { color:#1769e0; font-size: 22px; margin-top:6px; }
+.meaning { color:#222; font-size: 20px; margin: 4px 0 8px; }
+/* responsive, rounded pictures that fit any screen (mobile or desktop) */
+img {
+  max-width: min(92vw, 440px) !important;
+  width: auto !important;
+  height: auto !important;
+  max-height: 62vh !important;
+  border-radius: 18px;
+  box-shadow: 0 3px 14px rgba(0,0,0,0.18);
+  object-fit: contain;
+}
