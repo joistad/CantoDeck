@@ -9,6 +9,8 @@ Chinese Anki deck workshop: paste a word list, review readings and meanings, and
 | Path | What |
 |---|---|
 | `index.html`, `assets/` | Built front end (React, compiled; no source) |
+| `assets/strokedeck-extras.js` | Picture sources panel (added outside the compiled bundle) |
+| `assets/strokedeck-preview.js`, `-preview-data.js`, `assets/demo/` | Front-page card preview: real card layout, stroke SVGs from `backend/scripts/build_demo.py`, Microsoft clips recorded by the smoke test |
 | `backend/` | FastAPI server the front end talks to |
 | `Dockerfile` | Front end + backend in one container (Render, Cloud Run, anywhere) |
 | `render.yaml` | Render blueprint (free Docker web service) |
