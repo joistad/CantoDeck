@@ -124,19 +124,31 @@ class GenerateIn(BaseModel):
     edge_voice: str | None = None
 
 
+EDGE_LIMIT = asyncio.Semaphore(int(os.environ.get("EDGE_CONCURRENCY", "2")))
+
+
 async def _audio_for(c, w: WordIn, body: GenerateIn) -> tuple[bytes | None, str | None, str | None]:
+    """Chosen provider first, then the other free one, then Google Cloud if a key is set."""
     edge_voice = body.edge_voice or tts.default_edge_voice(body.tts_lang)
-    order = ["google", "edge"] if body.tts_provider == "google" else ["edge", "google"]
+    google_key = body.google_key or os.environ.get("GOOGLE_TTS_API_KEY")
+    if body.tts_provider == "google" and google_key:
+        order = ["cloud", "edge", "translate"]
+    else:
+        order = ["edge", "translate", "cloud"]
     errors = []
     for provider in order:
         try:
             if provider == "edge":
-                return await tts.edge_speak(w.word, edge_voice), "microsoft", None
-            if body.google_key:
+                async with EDGE_LIMIT:
+                    return await tts.edge_speak(w.word, edge_voice), "microsoft", None
+            if provider == "translate":
+                return await tts.gtranslate_speak(w.word, body.tts_lang), "google_translate", None
+            if provider == "cloud" and google_key:
                 voice = body.tts_voice or f"{body.tts_lang}-Standard-A"
-                return await tts.google_speak(c, w.word, body.google_key, body.tts_lang, voice), "google", None
+                return await tts.google_speak(c, w.word, google_key, body.tts_lang, voice), "google", None
         except Exception as e:
-            errors.append(f"{provider}: {type(e).__name__}")
+            msg = str(e)[:60]
+            errors.append(f"{provider}: {type(e).__name__}{' ' + msg if msg else ''}")
     return None, None, "; ".join(errors) or "no audio provider"
 
 
@@ -163,7 +175,7 @@ async def generate(body: GenerateIn):
                 if missing:
                     note["warnings"].append(f"{word}: no stroke data for {''.join(missing)}")
                 if body.fetch_images and (w.image_query or "").strip():
-                    jpg, _, err = await media.fetch_image(c, w.image_query.strip(), body.pexels_key)
+                    jpg, _, err = await media.fetch_image(c, w.image_query.strip(), body.pexels_key)  # UI field = Pixabay key
                     if jpg:
                         name = deck.media_name("img", word, "jpg")
                         (job / name).write_bytes(jpg)

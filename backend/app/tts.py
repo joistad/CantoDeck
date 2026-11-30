@@ -1,8 +1,16 @@
-"""Pronunciation audio: Microsoft neural voices through edge-tts (free,
-unofficial) or Google Cloud Text-to-Speech with the user's own API key."""
+"""Pronunciation audio.
+
+- Microsoft neural voices through edge-tts (free, unofficial). Microsoft
+  answers bursts or some datacenter IPs with HTTP 403, so requests are retried
+  with backoff and the caller limits how many run at once.
+- Google Translate's voice through gTTS (free, unofficial, has Cantonese).
+- Google Cloud Text-to-Speech with the user's own API key.
+"""
 from __future__ import annotations
 
+import asyncio
 import base64
+import io
 import re
 import time
 
@@ -30,7 +38,7 @@ async def edge_voices(lang: str) -> list[dict]:
     return out
 
 
-async def edge_speak(text: str, voice: str) -> bytes:
+async def _edge_once(text: str, voice: str) -> bytes:
     import edge_tts
     audio = bytearray()
     async for chunk in edge_tts.Communicate(text, voice).stream():
@@ -39,6 +47,41 @@ async def edge_speak(text: str, voice: str) -> bytes:
     if not audio:
         raise RuntimeError("edge-tts returned no audio")
     return bytes(audio)
+
+
+async def edge_speak(text: str, voice: str, attempts: int = 3) -> bytes:
+    delay = 1.5
+    for i in range(attempts):
+        try:
+            return await asyncio.wait_for(_edge_once(text, voice), timeout=30)
+        except Exception:
+            if i == attempts - 1:
+                raise
+            await asyncio.sleep(delay)
+            delay *= 2.5
+
+
+GTTS_LANG = {"yue-HK": "yue", "cmn-CN": "zh-CN", "cmn-TW": "zh-TW"}
+
+
+def _gtts_once(text: str, lang: str) -> bytes:
+    from gtts import gTTS
+    buf = io.BytesIO()
+    gTTS(text=text, lang=GTTS_LANG.get(lang, "yue")).write_to_fp(buf)
+    data = buf.getvalue()
+    if not data:
+        raise RuntimeError("gTTS returned no audio")
+    return data
+
+
+async def gtranslate_speak(text: str, lang: str) -> bytes:
+    for i in range(2):
+        try:
+            return await asyncio.to_thread(_gtts_once, text, lang)
+        except Exception:
+            if i == 1:
+                raise
+            await asyncio.sleep(2)
 
 
 async def google_voices(client: httpx.AsyncClient, key: str, lang: str) -> list[str]:
