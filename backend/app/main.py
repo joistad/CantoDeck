@@ -1,4 +1,4 @@
-"""StrokeDeck backend: the API the StrokeDeck front end expects.
+"""CantoDeck backend: the API the CantoDeck front end expects.
 
 Routes are served under /api and also under /port/8000/api, because the built
 front end uses the relative base "port/8000" whenever it is not on localhost.
@@ -27,12 +27,12 @@ from . import deck, lexicon, media, strokes, tts
 
 ROOT = Path(__file__).resolve().parent.parent
 STATIC_DIR = Path(os.environ.get("STATIC_DIR", ROOT.parent))
-WORK = Path(os.environ.get("WORK_DIR", tempfile.gettempdir())) / "strokedeck"
+WORK = Path(os.environ.get("WORK_DIR", tempfile.gettempdir())) / "cantodeck"
 WORK.mkdir(parents=True, exist_ok=True)
 KEEP_SECONDS = 2 * 3600
 DOWNLOADS: dict[str, tuple[Path, str, float]] = {}
 
-app = FastAPI(title="StrokeDeck")
+app = FastAPI(title="CantoDeck")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[o.strip() for o in os.environ.get("ALLOWED_ORIGINS", "*").split(",")],

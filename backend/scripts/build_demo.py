@@ -1,4 +1,4 @@
-"""Build assets/strokedeck-preview-data.js for the front page card preview,
+"""Build assets/cantodeck-preview-data.js for the front page card preview,
 using the same lexicon and stroke generator as real decks."""
 import json, sys
 from pathlib import Path
@@ -15,6 +15,6 @@ for word, name in WORDS:
     assert not missing, (word, missing)
     cards.append({"word": word, "jyutping": row["jyutping"], "meaning": name,
                   "image": f"assets/demo/{name}.svg", "audio": f"assets/demo/demo_{name}.mp3", "svg": svg})
-out = ROOT.parent / "assets" / "strokedeck-preview-data.js"
+out = ROOT.parent / "assets" / "cantodeck-preview-data.js"
 out.write_text("window.SD_DEMO=" + json.dumps(cards, ensure_ascii=False, separators=(",", ":")) + ";\n", encoding="utf-8")
 print(out, out.stat().st_size, [(c["word"], c["jyutping"]) for c in cards])

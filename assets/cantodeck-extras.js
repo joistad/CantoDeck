@@ -1,4 +1,4 @@
-/* StrokeDeck extras: picture-source settings with saved API keys.
+/* CantoDeck extras: picture-source settings with saved API keys.
  *
  * The app's React bundle is compiled, so this file adds to it from outside:
  *  - replaces the single "Pixabay key" field in "Voice & images" with a list
@@ -10,10 +10,10 @@
 (function () {
   "use strict";
 
-  var STORE = "strokedeck.imageSources.v1";
-  var GKEY = "strokedeck.googleKey.v1";
+  var STORE = "cantodeck.imageSources.v1";
+  var GKEY = "cantodeck.googleKey.v1";
   var LOCAL = ["localhost", "127.0.0.1", "0.0.0.0"].indexOf(location.hostname) >= 0;
-  var API = window.STROKEDECK_API || (LOCAL ? "http://localhost:8000" : "port/8000");
+  var API = window.CANTODECK_API || (LOCAL ? "http://localhost:8000" : "port/8000");
 
   var CATALOG = [
     { id: "serper", name: "Serper", kind: "Google Images", note: "2,500 free searches once, no card", url: "https://serper.dev/api-key" },

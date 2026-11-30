@@ -13,7 +13,7 @@ import os
 import httpx
 from PIL import Image
 
-UA = "StrokeDeck/1.0 (Anki deck builder; https://github.com/joistad)"
+UA = "CantoDeck/1.0 (Anki deck builder; https://github.com/joistad)"
 MAX_SIDE = 640
 
 

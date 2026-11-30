@@ -1,6 +1,6 @@
-# StrokeDeck
+# CantoDeck
 
-**▶ Open the web app: [joistad.github.io/strokedeck-app](https://joistad.github.io/strokedeck-app/)** (front end only until the backend is deployed and linked, see below)
+**▶ Open the web app: [joistad.github.io/cantodeck-app](https://joistad.github.io/cantodeck-app/)** (front end only until the backend is deployed and linked, see below)
 
 Chinese Anki deck workshop: paste a word list, review readings and meanings, and download an `.apkg` with jyutping, a picture, pronunciation audio and animated stroke order for every character.
 
@@ -9,13 +9,13 @@ Chinese Anki deck workshop: paste a word list, review readings and meanings, and
 | Path | What |
 |---|---|
 | `index.html`, `assets/` | Built front end (React, compiled; no source) |
-| `assets/strokedeck-extras.js` | Picture sources panel (added outside the compiled bundle) |
-| `assets/strokedeck-preview.js`, `-preview-data.js`, `assets/demo/` | Front-page card preview: real card layout, stroke SVGs from `backend/scripts/build_demo.py`, Microsoft clips recorded by the smoke test |
+| `assets/cantodeck-extras.js` | Picture sources panel (added outside the compiled bundle) |
+| `assets/cantodeck-preview.js`, `-preview-data.js`, `assets/demo/` | Front-page card preview: real card layout, stroke SVGs from `backend/scripts/build_demo.py`, Microsoft clips recorded by the smoke test |
 | `backend/` | FastAPI server the front end talks to |
 | `Dockerfile` | Front end + backend in one container (Render, Cloud Run, anywhere) |
 | `render.yaml` | Render blueprint (free Docker web service) |
 
-GitHub Pages isn't available for private repos on the Free plan, so the static copy of the site is served from the public repo [joistad/strokedeck-app](https://github.com/joistad/strokedeck-app).
+GitHub Pages isn't available for private repos on the Free plan, so the static copy of the site is served from the public repo [joistad/cantodeck-app](https://github.com/joistad/cantodeck-app).
 
 ## Backend
 
@@ -36,7 +36,7 @@ All routes also answer under `/port/8000/api/...`, which is where the compiled f
 - Meanings: CC-CEDICT (bundled with `pycccedict`). CC-Canto and the CC-CEDICT Cantonese readings from cantonese.org are downloaded during the Docker build. Without them, Cantonese-only words (冇, 鍾意…) get a blank meaning to fill in during review.
 - Cantonese readings: CC-Canto/readings when available, otherwise ToJyutping on the traditional form (so 房价 → fong4 gaa3).
 - Stroke order: AnimCJK (traditional, then simplified), with makemeahanzi as fallback, prebuilt into `backend/data/strokes.sqlite`. Rebuild with `backend/scripts/build_stroke_data.py`.
-- Images: the "Picture sources" list in the app's Voice & images drawer (`assets/strokedeck-extras.js`). Turn each source on or off, set the order, paste a key, test it. Sources are tried top to bottom and the first usable picture wins (shrunk to 640 px JPEG).
+- Images: the "Picture sources" list in the app's Voice & images drawer (`assets/cantodeck-extras.js`). Turn each source on or off, set the order, paste a key, test it. Sources are tried top to bottom and the first usable picture wins (shrunk to 640 px JPEG).
   - Google Images: Serper (2,500 free searches once), SerpApi (250 a month)
   - Web image search: Brave (about $5 free credit a month, card required)
   - Stock: Pixabay, Unsplash, Pexels (free keys)
@@ -71,12 +71,12 @@ Open http://localhost:8000. The first start builds `data/lexicon.sqlite`, which 
 
 **Google Cloud Run (free tier, needs a billing account):**
 ```bash
-gcloud run deploy strokedeck --source . --region europe-north1 \
+gcloud run deploy cantodeck --source . --region europe-north1 \
   --allow-unauthenticated --max-instances 1 --memory 1Gi --timeout 900
 ```
 `--max-instances 1` keeps the generated deck and its download on the same instance.
 
-Either way the app is then complete at the service URL. To make the GitHub Pages copy work as well, replace `` `port/8000` `` in `assets/index-*.js` in **joistad/strokedeck-app** with the service URL (e.g. `` `https://strokedeck.onrender.com` ``). CORS is open by default; set `ALLOWED_ORIGINS=https://joistad.github.io` to restrict it.
+Either way the app is then complete at the service URL. To make the GitHub Pages copy work as well, replace `` `port/8000` `` in `assets/index-*.js` in **joistad/cantodeck-app** with the service URL (e.g. `` `https://cantodeck.onrender.com` ``). CORS is open by default; set `ALLOWED_ORIGINS=https://joistad.github.io` to restrict it.
 
 ## Live smoke test
 

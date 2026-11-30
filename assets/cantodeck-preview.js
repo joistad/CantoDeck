@@ -1,9 +1,9 @@
-/* StrokeDeck front-page card preview.
+/* CantoDeck front-page card preview.
  *
  * Replaces the static 永 "writing sample" with an interactive reviewer showing
  * the real cards a deck contains: the same templates and CSS as the
  * "Stroke-Order Cards (animated, two-way)" note type, stroke SVGs made by the
- * backend's own generator (strokedeck-preview-data.js) and Microsoft voice
+ * backend's own generator (cantodeck-preview-data.js) and Microsoft voice
  * clips. Plays itself until the visitor touches it.
  */
 (function () {
@@ -102,7 +102,7 @@
   /* ---- DOM ---------------------------------------------------------- */
   var root = document.createElement("section");
   root.className = "sdp";
-  root.setAttribute("aria-label", "Preview of the cards StrokeDeck makes");
+  root.setAttribute("aria-label", "Preview of the cards CantoDeck makes");
   root.innerHTML =
     '<div class="sdp-top"><span class="sdp-live"><i></i><span>Card preview</span></span>' +
     '<button class="sdp-type" type="button" title="Switch card type">Picture → Word ⇄</button></div>' +

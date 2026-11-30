@@ -1,4 +1,4 @@
-# StrokeDeck: front end + API in one container.
+# CantoDeck: front end + API in one container.
 # Works on Render (Docker web service) and Google Cloud Run. Listens on $PORT.
 FROM python:3.12-slim
 

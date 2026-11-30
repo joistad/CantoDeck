@@ -61,7 +61,7 @@ class _Note(genanki.Note):
 
     @property
     def guid(self):
-        return genanki.guid_for("strokedeck", self.fields[0])
+        return genanki.guid_for("strokedeck", self.fields[0])  # legacy salt: keep, or re-imports duplicate notes
 
     @guid.setter
     def guid(self, val):
@@ -73,14 +73,14 @@ def deck_id_for(name: str) -> int:
 
 
 def safe_filename(name: str) -> str:
-    name = re.sub(r'[\\/:*?"<>|\x00-\x1f]', "", name).strip() or "StrokeDeck"
+    name = re.sub(r'[\\/:*?"<>|\x00-\x1f]', "", name).strip() or "CantoDeck"
     return name[:80]
 
 
 def media_name(kind: str, word: str, ext: str) -> str:
     stem = re.sub(r'[\\/:*?"<>|\s]', "", word)[:20] or "x"
     digest = hashlib.sha1(word.encode()).hexdigest()[:6]
-    return f"strokedeck_{kind}_{stem}_{digest}.{ext}"
+    return f"cantodeck_{kind}_{stem}_{digest}.{ext}"
 
 
 def build(deck_name: str, notes: list[dict], out_path: Path, media_files: list[str]) -> dict:
