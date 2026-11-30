@@ -35,7 +35,12 @@ def to_traditional(text: str) -> str:
     return _s2t().convert(text)
 
 
+POS = r"(?:noun|verb|adverb|adjective|adj\.?|pronoun|particle|measure word|classifier|interjection|conjunction|preposition|phrase|idiom|expression)"
+
+
 def _clean_def(d: str) -> str:
+    d = re.sub(rf"\(\s*{POS}\s*\)\s*", "", d, flags=re.I)  # CC-Canto "(verb) to rain"
+    d = re.sub(r"(?:^|(?<=; ))\d+\.\s*", "", d)          # "1. no; 2. nothing"
     d = re.sub(r"\[[a-zA-Z0-9: ,]+\]", "", d)          # pinyin refs like 把[ba3]
     d = re.sub(r"\b[㐀-鿿]+\|([㐀-鿿]+)", r"\1", d)  # 筆|笔 -> 笔
     return re.sub(r"\s+", " ", d).strip(" ;,")
@@ -113,6 +118,8 @@ def _useful(entry: dict) -> list[str]:
 
 def _best_entry(word: str, cantonese: bool) -> dict | None:
     entries = _entries(word)
+    if not cantonese:
+        entries = [e for e in entries if not e["canto"]] or entries
     if not entries:
         return None
 
@@ -142,7 +149,8 @@ def meaning_for(word: str, cantonese: bool) -> str:
     while i < len(word):
         for j in range(min(len(word), i + 6), i, -1):
             seg = word[i:j]
-            e = _best_entry(seg, cantonese) if CJK.search(seg) else None
+            # plain CC-CEDICT senses read better when glued together
+            e = _best_entry(seg, False) if CJK.search(seg) else None
             if e and (_useful(e) or j == i + 1):
                 if j == i + 1:
                     return ""

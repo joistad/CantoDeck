@@ -34,8 +34,17 @@ All routes also answer under `/port/8000/api/...`, which is where the compiled f
 - Meanings: CC-CEDICT (bundled with `pycccedict`). CC-Canto and the CC-CEDICT Cantonese readings from cantonese.org are downloaded during the Docker build. Without them, Cantonese-only words (冇, 鍾意…) get a blank meaning to fill in during review.
 - Cantonese readings: CC-Canto/readings when available, otherwise ToJyutping on the traditional form (so 房价 → fong4 gaa3).
 - Stroke order: AnimCJK (traditional, then simplified), with makemeahanzi as fallback, prebuilt into `backend/data/strokes.sqlite`. Rebuild with `backend/scripts/build_stroke_data.py`.
-- Images: Pexels (if a key is given) → Openverse → Wikimedia Commons, shrunk to 640 px JPEG.
-- Audio: edge-tts (Microsoft voices, free, unofficial) with Google Cloud TTS as fallback when a key is given, or Google first if chosen.
+- Images, first that returns a usable picture (shrunk to 640 px JPEG):
+  1. Brave Search images, if `BRAVE_API_KEY` is set: web image search, best for abstract words
+  2. Pixabay, if `PIXABAY_API_KEY` is set or a key is typed in the app's "Pixabay key" field
+  3. Unsplash, if `UNSPLASH_ACCESS_KEY` is set (50 searches/hour on a free key)
+  4. Openverse, then Wikimedia Commons (no key)
+- Audio, in this order unless Google Cloud is chosen in the app:
+  1. Microsoft neural voices via edge-tts (free, unofficial). At most 2 requests at a time (`EDGE_CONCURRENCY`), each retried up to 3 times with backoff.
+  2. Google Translate voice via gTTS (free, unofficial, has Cantonese)
+  3. Google Cloud TTS, if a key is typed in the app or `GOOGLE_TTS_API_KEY` is set
+
+**Keys** are environment variables on the server (Render: service → Environment), so they never need typing into the app. For the GitHub smoke test, add the same names under repo Settings → Secrets → Actions.
 
 **Deck format**
 - Note type ID `1739553727`, the same as the newest "Stroke-Order Cards (animated, two-way)" in the iTalki collection. Imports therefore go into that note type instead of creating another "+" copy.
@@ -66,6 +75,8 @@ gcloud run deploy strokedeck --source . --region europe-north1 \
 
 Either way the app is then complete at the service URL. To make the GitHub Pages copy work as well, replace `` `port/8000` `` in `assets/index-*.js` in **joistad/strokedeck-app** with the service URL (e.g. `` `https://strokedeck.onrender.com` ``). CORS is open by default; set `ALLOWED_ORIGINS=https://joistad.github.io` to restrict it.
 
-## Not verified yet
+## Live smoke test
 
-This workspace can't reach Microsoft, Openverse, Wikimedia, Pexels, Google or cantonese.org. Deck building, readings, meanings, stroke SVGs and Anki import were tested. The network calls (images, audio, voice lists, CC-Canto download) get their first real run once deployed.
+`.github/workflows/smoke-test.yml` runs `backend/scripts/smoke_test.py` on GitHub's servers whenever `backend/` changes (or by hand under Actions → Live smoke test → Run workflow). It calls the real Microsoft, Google Translate, Openverse and Wikimedia services, downloads CC-Canto, builds a 30-word deck through the API, and force-pushes `summary.md`, the deck and audio/image samples to the `smoke-results` branch.
+
+First run (30 Nov 2026, GitHub/Azure runner): all three Cantonese Microsoft voices worked; 30/30 words one after another; 26/30 when 8 were sent at once with no retry (Microsoft closed the connection on the rest), which is why the app limits itself to 2 at a time with retries; full deck 30/30 Microsoft audio, 29/30 images. GitHub runners are not Render, so check audio once more after deploying.
