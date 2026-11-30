@@ -1,4 +1,4 @@
-name: Live smoke test
+name: Check live services
 
 # Calls the real Microsoft / Google / Openverse / Wikimedia services and pushes
 # the report, a generated deck and audio/image samples to the smoke-results branch.

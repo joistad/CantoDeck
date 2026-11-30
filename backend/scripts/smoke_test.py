@@ -24,7 +24,7 @@ from app import lexicon, media, tts  # noqa: E402
 WORDS = ("房价 银行贷款 雨傘 鎖匙 担心 二手楼 伤心 投标 中介 咖啡 香蕉 蘋果 圖書館 學校 辦公室 "
          "身份證 浴室 廁所 廚房 窗台 鍾意 冇 睇 食飯 飲茶 返工 放假 落雨 唔該 多謝").split()
 report: dict = {"python": sys.version.split()[0], "platform": platform.platform()}
-lines: list[str] = ["# CantoDeck live smoke test", ""]
+lines: list[str] = ["# CantoDeck: live service check", ""]
 
 
 def section(title):

@@ -1,63 +1,56 @@
 # CantoDeck
 
-**▶ Open the web app: [cantodeck.onrender.com](https://cantodeck.onrender.com/)** (also at [joistad.github.io/cantodeck-app](https://joistad.github.io/cantodeck-app/), which uses the same backend)
+**Turn a list of Chinese words into a ready-made Anki deck, with pronunciation, pictures and animated stroke order.**
 
-Render free tier: the service sleeps after 15 minutes without traffic, so the first request after a break takes about a minute.
+**▶ [Open CantoDeck](https://cantodeck.onrender.com/)**. It's free, with no account and nothing to install.
 
-Chinese Anki deck workshop: paste a word list, review readings and meanings, and download an `.apkg` with jyutping, a picture, pronunciation audio and animated stroke order for every character.
+![CantoDeck: type a word list on the left, preview the finished Anki cards on the right](docs/screenshot.png)
 
-## Layout
+CantoDeck is made for learners of Cantonese, and it works for Mandarin too. You type the words you want to learn, and CantoDeck looks up how to pronounce them, what they mean, finds a picture and records the pronunciation. It then gives you a file you can import straight into [Anki](https://apps.ankiweb.net/), the free flashcard app.
 
-| Path | What |
-|---|---|
-| `index.html`, `assets/` | Built front end (React, compiled; no source) |
-| `assets/cantodeck-extras.js` | Picture sources panel (added outside the compiled bundle) |
-| `assets/cantodeck-preview.js`, `-preview-data.js`, `assets/demo/` | Front-page card preview: real card layout, stroke SVGs from `backend/scripts/build_demo.py`, Microsoft clips recorded by the smoke test |
-| `backend/` | FastAPI server the front end talks to |
-| `Dockerfile` | Front end + backend in one container (Render, Cloud Run, anywhere) |
-| `render.yaml` | Render blueprint (free Docker web service) |
+## How to use it
 
-GitHub Pages isn't available for private repos on the Free plan, so the static copy of the site is served from the public repo [joistad/cantodeck-app](https://github.com/joistad/cantodeck-app).
+1. **Type or paste your words**, one per line: 雨傘, 咖啡, 銀行貸款… Simplified and traditional characters both work.
+2. **Click "Review entries."** CantoDeck fills in the reading (jyutping for Cantonese) and an English meaning for each word. Check them and fix anything that looks off. To set a meaning yourself, write it after a bar: `鎖匙 | key`.
+3. **Click "Generate."** After a few seconds you get a download button.
+4. **Open the downloaded file in Anki** (double-click it, or File → Import). Your new cards appear as a deck.
 
-## Backend
+The first time you use CantoDeck after a while it can take up to a minute to respond, because the free server goes to sleep when nobody is using it. After that it's quick.
 
-Rebuilt from the front end's API calls and the card format of the existing "Stroke-Order Cards (animated, two-way)" note type.
+## What's on each card
 
-| Endpoint | Does |
-|---|---|
-| `POST /api/preview` | Word list (one per line, `word \| meaning` to override) → jyutping, meaning, image search term per word |
-| `GET /api/edge-voices?lang=` | Microsoft neural voices for yue-HK / cmn-CN / cmn-TW |
-| `GET /api/voice-sample?voice=` | Short sample clip |
-| `POST /api/voices` | Google TTS voices for a user-supplied API key |
-| `POST /api/generate` | Builds the deck; returns a download token and stats |
-| `GET /api/download/{token}` | The `.apkg` (kept 2 hours) |
+Every word becomes **two cards**, mixed together in random order:
 
-All routes also answer under `/port/8000/api/...`, which is where the compiled front end sends requests when it isn't on localhost. That way the unmodified front end works when served by this backend.
+- **Picture → Word:** you see a picture and its meaning, and try to recall the Chinese word. The answer shows the characters, the reading and the pronunciation.
+- **Characters → Everything:** you see only the characters and try to recall how they're said and what they mean.
 
-**Data**
-- Meanings: CC-CEDICT (bundled with `pycccedict`). CC-Canto and the CC-CEDICT Cantonese readings from cantonese.org are downloaded during the Docker build. Without them, Cantonese-only words (冇, 鍾意…) get a blank meaning to fill in during review.
-- Cantonese readings: CC-Canto/readings when available, otherwise ToJyutping on the traditional form (so 房价 → fong4 gaa3).
-- Stroke order: AnimCJK (traditional, then simplified), with makemeahanzi as fallback, prebuilt into `backend/data/strokes.sqlite`. Rebuild with `backend/scripts/build_stroke_data.py`.
-- Images: the "Picture sources" list in the app's Voice & images drawer (`assets/cantodeck-extras.js`). Turn each source on or off, set the order, paste a key, test it. Sources are tried top to bottom and the first usable picture wins (shrunk to 640 px JPEG).
-  - Google Images: Serper (2,500 free searches once), SerpApi (250 a month)
-  - Web image search: Brave (about $5 free credit a month, card required)
-  - Stock: Pixabay, Unsplash, Pexels (free keys)
-  - No key: Openverse, Wikimedia Commons
-  Keys and choices are stored in the browser's localStorage, per browser and per site address, and sent with each deck request. The server never stores them.
-- Audio, in this order unless Google Cloud is chosen in the app:
-  1. Microsoft neural voices via edge-tts (free, unofficial). At most 2 requests at a time (`EDGE_CONCURRENCY`), each retried up to 3 times with backoff.
-  2. Google Translate voice via gTTS (free, unofficial, has Cantonese)
-  3. Google Cloud TTS, if a key is typed in the app (remembered in the browser) or `GOOGLE_TTS_API_KEY` is set
+Each character has an **animated stroke-order diagram**. Hover over it, or tap it on a phone, and it draws itself stroke by stroke in a practice grid, with the reading underneath. On the card you can also slow the animation down, make the characters bigger, and copy the word.
 
-**Server-side keys** are optional: `SERPER_API_KEY`, `SERPAPI_API_KEY`, `BRAVE_API_KEY`, `PIXABAY_API_KEY`, `UNSPLASH_ACCESS_KEY`, `PEXELS_API_KEY` as environment variables (Render: service → Environment). A source with a server key shows "Key set on the server" in the app and works without a key in the browser. For the GitHub smoke test, add the same names under repo Settings → Secrets → Actions.
+## Pronunciation and pictures
 
-**Deck format**
-- Note type ID `1739553727`, the same as the newest "Stroke-Order Cards (animated, two-way)" in the iTalki collection. Imports therefore go into that note type instead of creating another "+" copy.
-- Fields: Expression, Jyutping (`[fong4 gaa3]`), Reading (meaning), Audio, Image (`<img><br>meaning`), StrokeOrder (one animated SVG per character, same format and timing as the existing cards).
-- Two cards per word, "Picture → Word" and "Characters → Everything", shuffled independently in the new-card queue. Words with no picture and no meaning get only the character card.
-- Note GUIDs come from the word, so re-importing the same word updates the note instead of duplicating it.
+Open **"Voice & images"** to choose where audio and pictures come from.
 
-## Run locally
+**Pronunciation:** the recommended option is **Microsoft neural**. It's free, needs no setup, and sounds natural. It works in any browser. You can pick between three Cantonese voices and hear a sample first. If Microsoft is ever unavailable, CantoDeck falls back to Google Translate's voice automatically.
+
+**Pictures:** CantoDeck tries the sources in the list from top to bottom and uses the first good picture it finds.
+
+- **Recommended: Pixabay.** A free account gives you a key in a minute (no credit card), and the pictures are clean and clear.
+- **No setup: Openverse and Wikimedia Commons** are switched on by default. They're fine for everyday objects (umbrella, banana) but hit-and-miss for abstract words ("worry", "to like").
+- **Also available:** Serper and SerpApi (Google Images results, best for abstract words, limited free searches), Brave, Unsplash and Pexels.
+
+Each source has a "Get key" link and a "Test" button. **Your keys are saved only in your own browser.** CantoDeck's server uses them for your deck request and never stores them.
+
+## Good to know
+
+- **Cantonese and Mandarin:** choose the language in the deck details. The voice follows your choice. The readings shown are Cantonese jyutping.
+- **Importing the same words again** updates the existing cards instead of creating duplicates.
+- **Meanings come from open dictionaries** (CC-CEDICT and CC-Canto). They're usually right, but sometimes the first meaning isn't the one you want. The review step is there for that.
+- **A few rare characters have no stroke data.** Those cards simply show no animation for that character.
+- **This is a hobby project** on a free server. If something breaks, please [open an issue](https://github.com/joistad/CantoDeck/issues).
+
+## Running your own copy
+
+If you'd like to run CantoDeck yourself, for example on your own computer so it never has to wake up:
 
 ```bash
 cd backend
@@ -65,27 +58,18 @@ pip install -r requirements.txt
 uvicorn app.main:app --port 8000
 ```
 
-Open http://localhost:8000. The first start builds `data/lexicon.sqlite`, which takes a few seconds.
+Then open http://localhost:8000. You can also put it on a free [Render](https://render.com) account: this repository includes everything Render needs, so you just pick it under New → Blueprint.
 
-## Deploy
+How it works under the hood, how to deploy elsewhere and how it's tested: [docs/TECHNICAL.md](docs/TECHNICAL.md).
 
-**Render (free, sleeps after 15 min idle, ~1 min to wake):** New → Blueprint → pick this repo (uses `render.yaml`). Or create a Docker web service on the Free plan pointing at the repo.
+## Credits
 
-**Google Cloud Run (free tier, needs a billing account):**
-```bash
-gcloud run deploy cantodeck --source . --region europe-north1 \
-  --allow-unauthenticated --max-instances 1 --memory 1Gi --timeout 900
-```
-`--max-instances 1` keeps the generated deck and its download on the same instance.
+CantoDeck builds on the work of others:
 
-Deployed: Render web service `cantodeck` (free, Docker) from this repo's `render.yaml`, auto-deploying on push to `main`. The GitHub Pages copy in joistad/cantodeck-app sets `window.CANTODECK_API` and has its bundle's base URL patched to `https://cantodeck.onrender.com`. If the backend ever moves, replace `` `port/8000` `` in `assets/index-*.js` in **joistad/cantodeck-app** with the service URL (e.g. `` `https://cantodeck.onrender.com` ``). CORS is open by default; set `ALLOWED_ORIGINS=https://joistad.github.io` to restrict it.
+- Stroke order: [AnimCJK](https://github.com/parsimonhi/animCJK) and [Make Me a Hanzi](https://github.com/skishore/makemeahanzi)
+- Dictionaries: [CC-CEDICT](https://cc-cedict.org) and [CC-Canto](https://cantonese.org)
+- Readings: [ToJyutping](https://github.com/CanCLID/ToJyutping) and [pypinyin](https://github.com/mozillazg/python-pinyin)
+- Voices: Microsoft's neural voices via [edge-tts](https://github.com/rany2/edge-tts), and Google Translate's voice via [gTTS](https://github.com/pndurette/gTTS)
+- Anki packaging: [genanki](https://github.com/kerrickstaley/genanki)
 
-## Live smoke test
-
-`.github/workflows/smoke-test.yml` runs `backend/scripts/smoke_test.py` on GitHub's servers whenever `backend/` changes (or by hand under Actions → Live smoke test → Run workflow). It calls the real Microsoft, Google Translate, Openverse and Wikimedia services, downloads CC-Canto, builds a 30-word deck through the API, and force-pushes `summary.md`, the deck and audio/image samples to the `smoke-results` branch.
-
-First run (30 Nov 2026, GitHub/Azure runner): all three Cantonese Microsoft voices worked; 30/30 words one after another; 26/30 when 8 were sent at once with no retry (Microsoft closed the connection on the rest), which is why the app limits itself to 2 at a time with retries; full deck 30/30 Microsoft audio, 29/30 images. GitHub runners are not Render, so check audio once more after deploying.
-
-## Licences
-
-The stroke-order data in `backend/data/strokes.sqlite` comes from AnimCJK and Make Me a Hanzi under the Arphic Public License. Dictionary data (CC-CEDICT, CC-Canto) is downloaded at build time under CC BY-SA. Details and licence text: [`LICENSES/`](LICENSES/).
+Licence details for the included data are in [LICENSES/](LICENSES/).
