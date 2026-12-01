@@ -1,0 +1,59 @@
+{
+ "python": "3.12.16",
+ "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.43",
+ "edge": {
+  "voices_yue-HK": [
+   "zh-HK-HiuGaaiNeural",
+   "zh-HK-HiuMaanNeural",
+   "zh-HK-WanLungNeural"
+  ],
+  "voices_cmn-CN": [
+   "zh-CN-XiaoxiaoNeural",
+   "zh-CN-XiaoyiNeural",
+   "zh-CN-YunjianNeural",
+   "zh-CN-YunxiNeural",
+   "zh-CN-YunxiaNeural",
+   "zh-CN-YunyangNeural"
+  ],
+  "voices_cmn-TW": [
+   "zh-TW-HsiaoChenNeural",
+   "zh-TW-YunJheNeural",
+   "zh-TW-HsiaoYuNeural"
+  ],
+  "sequential": {
+   "ok": 30,
+   "total": 30,
+   "seconds": 18.5,
+   "fails": []
+  },
+  "burst8": {
+   "ok": 30,
+   "total": 30,
+   "seconds": 2.8,
+   "fails": []
+  }
+ },
+ "gtts_ok": 6,
+ "images": {
+  "Openverse": 8,
+  "Wikimedia Commons": 8
+ },
+ "cccanto": [
+  "cccanto.txt",
+  "cccedict-canto-readings.txt"
+ ],
+ "generate": {
+  "ok": true,
+  "filename": "Smoke test.apkg",
+  "notes": 30,
+  "cards": 59,
+  "media": 59,
+  "audio_sources": {
+   "microsoft": 30
+  },
+  "size_bytes": 2244288,
+  "warnings": [
+   "冇: no stroke data for 冇"
+  ]
+ }
+}
