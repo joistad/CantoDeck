@@ -19,10 +19,14 @@ The first time you use CantoDeck after a while it can take up to a minute to res
 
 ## What's on each card
 
-Every word becomes **two cards**, mixed together in random order:
+Every word becomes **two cards**:
 
 - **Picture → Word:** you see a picture and its meaning, and try to recall the Chinese word. The answer shows the characters, the reading and the pronunciation.
 - **Characters → Everything:** you see only the characters and try to recall how they're said and what they mean.
+
+The new cards are **shuffled in a balanced way**. Each day's new cards are a roughly even mix of the two kinds, and the two cards of the same word never come on the same day, so seeing one card doesn't give away the other.
+
+**Tip:** by default, Anki shows each day's picture cards before its character cards. To have them mixed within the day as well, open the deck's options and set **Display order → New card sort order** to **"Order gathered"**.
 
 Each character has an **animated stroke-order diagram**. Hover over it, or tap it on a phone, and it draws itself stroke by stroke in a practice grid, with the reading underneath. On the card you can also slow the animation down, make the characters bigger, and copy the word.
 

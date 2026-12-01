@@ -22,7 +22,7 @@
     ".sdp{justify-self:end;width:min(100%,440px);display:grid;gap:10px;font-family:var(--font-body)}",
     "@media (width<=850px){.sdp{justify-self:start;width:min(100%,460px)}}",
     "@media (width<=620px){.sdp{width:100%}}",
-    ".sdp-top{display:flex;justify-content:space-between;align-items:center;gap:10px;color:var(--color-muted);font-size:var(--text-xs)}",
+    ".sdp-top{display:flex;justify-content:flex-end;align-items:center;gap:10px;color:var(--color-muted);font-size:var(--text-xs)}",
     ".sdp-live{display:flex;align-items:center;gap:8px}",
     ".sdp-live i{width:7px;height:7px;border-radius:50%;background:var(--color-primary);animation:1.6s ease-in-out infinite pulse}",
     ".sdp-live.paused i{animation:none;background:var(--color-faint)}",
@@ -104,7 +104,7 @@
   root.className = "sdp";
   root.setAttribute("aria-label", "Preview of the cards CantoDeck makes");
   root.innerHTML =
-    '<div class="sdp-top"><span class="sdp-live"><i></i><span>Card preview</span></span>' +
+    '<div class="sdp-top">' +
     '<button class="sdp-type" type="button" title="Switch card type">Picture → Word ⇄</button></div>' +
     '<div class="sdp-win" tabindex="0">' +
       '<div class="sdp-bar"><span class="sdp-dots"><i></i><i></i><i></i></span><span>廣東話 · Anki</span>' +
@@ -112,12 +112,11 @@
       '<div class="sdp-scroll"><div class="sdp-card"></div></div>' +
       '<div class="sdp-actions"></div>' +
     "</div>" +
-    '<div class="sdp-foot"><div class="sdp-words"></div><button class="sdp-auto" type="button"></button></div>' +
-    '<div class="sdp-note">Real card layout, stroke data and Microsoft voice from a generated deck. Pictures come from the sources you pick.</div>';
+    '<div class="sdp-foot"><div class="sdp-words"></div><button class="sdp-auto" type="button"></button></div>';
 
   var $ = function (s) { return root.querySelector(s); };
   var cardEl = $(".sdp-card"), scrollEl = $(".sdp-scroll"), actions = $(".sdp-actions");
-  var typeBtn = $(".sdp-type"), live = $(".sdp-live"), autoBtn = $(".sdp-auto"), countEl = $(".sdp-count b");
+  var typeBtn = $(".sdp-type"), autoBtn = $(".sdp-auto"), countEl = $(".sdp-count b");
   var words = $(".sdp-words");
   DATA.forEach(function (c, i) {
     var b = document.createElement("button");
@@ -203,8 +202,6 @@
   }
   function setAuto(on) {
     auto = on;
-    live.classList.toggle("paused", !on);
-    live.lastChild.textContent = on ? "Card preview · playing" : "Card preview";
     autoBtn.textContent = on ? "❚❚ Pause" : "▶ Autoplay";
     schedule();
   }

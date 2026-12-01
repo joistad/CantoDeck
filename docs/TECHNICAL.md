@@ -35,7 +35,7 @@ A few details:
 
 - The note type has a fixed ID, so importing a second deck adds to the same note type instead of creating "Stroke-Order Cards+" copies.
 - Each note's ID comes from the word itself, so importing a word again updates the existing note instead of duplicating it.
-- The two cards of each word get separate random places in the new-card queue, so the card types are mixed.
+- The order of new cards is planned, not purely random. Anki takes each day's new cards in the order they're stored, so CantoDeck stores them so that the two card types alternate (shuffled within blocks of four), and so that each word's two cards are about half the deck apart: the first half holds the picture cards of one group of words and the character cards of the other, and the second half the reverse. Every day's batch is then balanced and never contains both cards of one word. Within a day, Anki's default "New card sort order" (card type first) still groups the day's cards by type; "Order gathered" keeps CantoDeck's mix. See `plan_new_queue` in `backend/app/deck.py`.
 - A word with neither a picture nor a meaning gets only the characters card, because a blank picture card would be useless.
 
 The stroke animations are plain SVG with built-in animation, so they work in every Anki app without any add-on.

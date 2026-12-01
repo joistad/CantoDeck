@@ -83,14 +83,56 @@ def media_name(kind: str, word: str, ext: str) -> str:
     return f"cantodeck_{kind}_{stem}_{digest}.{ext}"
 
 
+def _merge(a: list, b: list) -> list:
+    """Interleave two lists as evenly as possible (a b a b ..., spreading any surplus)."""
+    out, i, j = [], 0, 0
+    first_a = random.random() < 0.5
+    while i < len(a) or j < len(b):
+        # take from whichever list is further behind its share
+        need_a = (i + 1) / (len(a) + 1) if a else 2
+        need_b = (j + 1) / (len(b) + 1) if b else 2
+        if i < len(a) and (need_a < need_b or (need_a == need_b and first_a)):
+            out.append(a[i]); i += 1
+        elif j < len(b):
+            out.append(b[j]); j += 1
+        else:
+            out.append(a[i]); i += 1
+    return out
+
+
+def plan_new_queue(has_picture_card: list[bool]) -> dict[tuple[int, int], int]:
+    """New-card positions for every (note index, card ord).
+
+    Anki collects each day's new cards in position order, so the positions
+    decide what a day's batch contains:
+    - the two card types alternate throughout, so every batch is balanced;
+    - words are split into groups A and B. The first half of the queue holds
+      A's picture cards and B's character cards, the second half the reverse,
+      in the same word order, so each word's two cards sit about half the deck
+      apart instead of side by side;
+    - within blocks of four the order is random, so there is no fixed rhythm.
+    """
+    words = list(range(len(has_picture_card)))
+    random.shuffle(words)
+    a, b = words[: (len(words) + 1) // 2], words[(len(words) + 1) // 2:]
+    pic = lambda ws: [(w, 0) for w in ws if has_picture_card[w]]
+    chars = lambda ws: [(w, 1) for w in ws]
+    order = []
+    for half in (_merge(pic(a), chars(b)), _merge(chars(a), pic(b))):
+        # shuffle inside blocks of four: still balanced, but no fixed P-C-P-C rhythm
+        for k in range(0, len(half), 4):
+            block = half[k:k + 4]
+            random.shuffle(block)
+            order += block
+    return {card: pos for pos, card in enumerate(order)}
+
+
 def build(deck_name: str, notes: list[dict], out_path: Path, media_files: list[str]) -> dict:
     """notes: dicts with word, jyutping, meaning, audio (filename|None),
     image (filename|None), svg. Returns stats."""
     deck = genanki.Deck(deck_id_for(deck_name), deck_name)
 
-    # Shuffle the two card types independently through the new-card queue.
-    slots = list(range(len(notes) * 2))
-    random.shuffle(slots)
+    positions = plan_new_queue([bool(n.get("image") or n["meaning"]) for n in notes])
 
     for i, n in enumerate(notes):
         reading = n["jyutping"].strip()
@@ -107,9 +149,9 @@ def build(deck_name: str, notes: list[dict], out_path: Path, media_files: list[s
             n["svg"],
         ]
         note = _Note(model=MODEL, fields=fields)
-        cards = [_Card(1, slots[2 * i + 1])]
+        cards = [_Card(1, positions[(i, 1)])]
         if image:  # "Picture → Word" front would be blank without a picture or meaning
-            cards.insert(0, _Card(0, slots[2 * i]))
+            cards.insert(0, _Card(0, positions[(i, 0)]))
         note.cards = cards
         deck.add_note(note)
 
